@@ -11,6 +11,8 @@ from collections import defaultdict
 from aiogram.types import FSInputFile
 from openpyxl import Workbook
 
+import difflib
+
 # Импортируем наши модули
 from questions import QUESTIONS
 from keyboards import get_main_menu, get_category_menu, get_answer_menu
@@ -29,7 +31,8 @@ router = Router()
 async def cmd_start(message: Message) -> None:
     await message.answer(
         f"Привет, {message.from_user.first_name}! 👋\n"
-        "Я — ассистент первокурсника.\nВыбери категорию:",
+        "Я — ассистент первокурсника.\n"
+        "Выбери категорию на клавиатуре внизу или просто напиши свой вопрос текстом:",
         reply_markup=get_main_menu()
     )
 
@@ -46,11 +49,13 @@ async def cmd_help(message: Message) -> None:
 
 @router.message(Command("stats"))
 async def cmd_stats(message: Message):
-    ADMIN_ID = 123456789  # <-- Замени на свой ID
+    # Список ID тех, кому разрешено смотреть статистику и делать выгрузку
+    ALLOWED_IDS = [876899591] # <-- Вставь сюда свой ID и ID тех, кому доверяешь
 
-    if message.from_user.id != ADMIN_ID:
-        await message.answer("Эта команда доступна только администратору.")
-        return
+    if message.from_user.id not in ALLOWED_IDS:
+        await message.answer("У вас нет прав для этой команды.")
+        return  
+
 
     try:
         if not os.path.exists('feedback_logs.txt'):
@@ -118,10 +123,11 @@ async def cmd_stats(message: Message):
 
 @router.message(Command("export"))
 async def cmd_export(message: Message):
-    ADMIN_ID = 876899591 # <-- Замени на свой ID!
-    
-    if message.from_user.id != ADMIN_ID:
-        await message.answer("Эта команда доступна только администратору.")
+    # Список ID тех, кому разрешено смотреть статистику и делать выгрузку
+    ALLOWED_IDS = [876899591] # <-- Вставь сюда свой ID и ID тех, кому доверяешь
+
+    if message.from_user.id not in ALLOWED_IDS:
+        await message.answer("У вас нет прав для этой команды.")
         return
 
     if not os.path.exists('feedback_logs.txt'):
@@ -199,14 +205,34 @@ async def cmd_export(message: Message):
 # ═══════════════════════════════════════════════════════════════
 
 
-@router.callback_query(F.data.startswith("cat_"))
-async def show_category(callback: CallbackQuery) -> None:
-    category = callback.data.split("_", 1)[1]
-    await callback.message.edit_text(
-        f"Выбери вопрос по теме <b>«{category}»</b>:",
-        reply_markup=get_category_menu(category)
+# Обработка нажатий на нижние кнопки меню
+@router.message(F.text == "📍 Навигация")
+async def show_nav(message: Message) -> None:
+    await message.answer("Вопросы по навигации:", reply_markup=get_category_menu("Навигация"))
+
+@router.message(F.text == "📚 Учёба")
+async def show_study(message: Message) -> None:
+    await message.answer("Вопросы по учёбе:", reply_markup=get_category_menu("Учёба"))
+
+@router.message(F.text == "🏠 Общежитие")
+async def show_dorm(message: Message) -> None:
+    await message.answer("Вопросы по общежитию:", reply_markup=get_category_menu("Общежитие"))
+
+@router.message(F.text == "💰 Стипендия")
+async def show_scholarship(message: Message) -> None:
+    await message.answer("Вопросы по стипендии:", reply_markup=get_category_menu("Стипендия"))
+
+@router.message(F.text == "📋 Документы")
+async def show_docs(message: Message) -> None:
+    await message.answer("Вопросы по документам:", reply_markup=get_category_menu("Административное"))
+
+@router.message(F.text == "🆘 Помощь")
+async def show_help(message: Message) -> None:
+    await message.answer(
+        "Я умею отвечать двумя способами:\n\n"
+        "1️⃣ Нажми на кнопку с нужной категорией внизу, чтобы найти готовый ответ.\n"
+        "2️⃣ Или просто напиши свой вопрос текстом прямо в чат, и я постараюсь ответить с помощью нейросети!"
     )
-    await callback.answer()
 
 
 @router.callback_query(F.data.startswith("q_"))
@@ -273,21 +299,17 @@ async def handle_rating(callback: CallbackQuery) -> None:
 
 @router.callback_query(F.data.startswith("back_"))
 async def back_to_category(callback: CallbackQuery) -> None:
-    category = callback.data.split("_", 1)[1]
+    # Достаем название категории из callback_data (например, из "back_Навигация" получаем "Навигация")
+    category = callback.data.split("_", 1)[1] 
+    
+    # Редактируем текущее сообщение, возвращая список вопросов этой категории
     await callback.message.edit_text(
-        f"Выбери вопрос по теме '{category}':",
+        f"Выбери вопрос по теме <b>«{category}»</b>:", 
         reply_markup=get_category_menu(category)
     )
     await callback.answer()
 
 
-@router.callback_query(F.data == "to_main")
-async def back_to_main(callback: CallbackQuery) -> None:
-    await callback.message.edit_text(
-        "Главное меню:\nВыбери категорию:",
-        reply_markup=get_main_menu()
-    )
-    await callback.answer()
 
 
 @router.callback_query(F.data == "help")
@@ -304,21 +326,55 @@ async def help_callback(callback: CallbackQuery) -> None:
 # ═══════════════════════════════════════════════════════════════
 # Ловит весь текст, КРОМЕ команд (начинающихся с /)
 
+# Список текстов кнопок, которые ИИ должен игнорировать
+MENU_TEXTS = ["📍 Навигация", "📚 Учёба", "🏠 Общежитие", "💰 Стипендия", "📋 Документы", "🆘 Помощь"]
 
-@router.message(F.text & ~F.text.startswith('/'))
+@router.message(F.text & ~F.text.startswith('/') & ~F.text.in_(MENU_TEXTS))
 async def handle_free_text(message: Message):
-    """Ловит любой текст, который не подошел под кнопки, и отправляет ИИ"""
+    user_text = message.text.lower().strip()
+    
+    # 1. ИЩЕМ ОТВЕТ В БАЗЕ (НЕЧЕТКИЙ ПОИСК)
+    # Собираем все вопросы из базы в нижнем регистре
+    all_questions_texts = [q["question"].lower() for q in QUESTIONS.values()]
+    
+    # Ищем наиболее похожий вопрос (cutoff=0.6 означает схожесть 60% и выше)
+    matches = difflib.get_close_matches(user_text, all_questions_texts, n=1, cutoff=0.6)
 
-    # Показываем, что бот "печатает"
+    if matches:
+        # Если нашли совпадение, достаем ID вопроса
+        matched_text = matches[0]
+        q_id = next((k for k, v in QUESTIONS.items() if v["question"].lower() == matched_text), None)
+
+        if q_id:
+            q = QUESTIONS[q_id]
+            
+            # Формируем ответ, как если бы пользователь нажал на кнопку
+            text = f"📖 <b>{q['question']}</b>\n\n{q['answer']}\n\n<i>Источник: {q['source']}</i>"
+            
+            # Добавляем рейтинг
+            up_count, down_count = get_ratings(q_id)
+            if (up_count + down_count) > 0:
+                text += f"\n\n📊 <i>Оценка пользователей: 👍 {up_count}  |  👎 {down_count}</i>"
+                if down_count >= 3 and down_count > up_count:
+                    text += f"\n⚠️ <i>Внимание: студенты часто отмечают этот ответ как неточный.</i>"
+            
+            # Отправляем ответ и меню с кнопками оценки
+            await message.answer(text, reply_markup=get_answer_menu(q['category'], q_id))
+            return # ВАЖНО: Останавливаем функцию. ИИ не вызываем!
+
+    # 2. ЕСЛИ СОВПАДЕНИЙ НЕТ - ИДЕМ В ИИ
     await message.bot.send_chat_action(chat_id=message.chat.id, action=ChatAction.TYPING)
-
     thinking_msg = await message.answer("🤔 Думаю над твоим вопросом...")
 
-    # Запрашиваем ответ у нейросети
-    ai_response = await ask_ai(question=message.text, system_prompt=SYSTEM_PROMPT)
-
-    await thinking_msg.delete()
-    await message.answer(ai_response)
+    try:
+        # Пытаемся получить ответ
+        ai_response = await ask_ai(question=message.text, system_prompt=SYSTEM_PROMPT)
+        await thinking_msg.delete()
+        await message.answer(ai_response)
+    except Exception as e:
+        # Если что-то пошло не так (таймаут, ошибка сети), удаляем "Думаю..." и пишем ошибку
+        await thinking_msg.delete()
+        await message.answer("Извини, нейросеть перегружена. Попробуй спросить чуть позже.")
 
 # ═══════════════════════════════════════════════════════════════
 # 4. FALLBACK (САМЫЙ ПОСЛЕДНИЙ ОБРАБОТЧИК В ФАЙЛЕ!)
