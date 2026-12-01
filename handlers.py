@@ -224,11 +224,17 @@ async def show_answer(callback: CallbackQuery) -> None:
             f"<i>Источник: {q['source']}</i>"
         )
 
-        # ПРОВЕРЯЕМ СТАТИСТИКУ
-        bad_count = get_bad_rating_count(q_id)
-        if bad_count > 0:
-            # Если есть дизлайки, дописываем предупреждение
-            text += f"\n\n⚠️ <i>Внимание: {bad_count} чел. посчитали этот ответ неверным или неполным.</i>"
+                # ПРОВЕРЯЕМ СТАТИСТИКУ (Плюсы и Минусы)
+        up_count, down_count = get_ratings(q_id)
+        total_votes = up_count + down_count
+        
+        if total_votes > 0:
+            # Красиво оформляем блок статистики
+            text += f"\n\n📊 <i>Оценка пользователей: 👍 {up_count}  |  👎 {down_count}</i>"
+            
+            # Если дизлайков много (например, 3 и больше, и их больше чем лайков), добавляем плашку
+            if down_count >= 3 and down_count > up_count:
+                text += f"\n⚠️ <i>Внимание: студенты часто отмечают этот ответ как неточный.</i>"
 
         await callback.message.edit_text(text, reply_markup=get_answer_menu(q['category'], q_id))
     else:
@@ -328,17 +334,20 @@ async def fallback(message: Message) -> None:
         reply_markup=get_main_menu()
     )
 
-# Функция для подсчета дизлайков у конкретного вопроса
-
-
-def get_bad_rating_count(question_id: str) -> int:
+# Функция для подсчета и плюсов, и минусов
+def get_ratings(question_id: str) -> tuple[int, int]:
+    up, down = 0, 0
     try:
         with open('feedback_logs.txt', 'r', encoding='utf-8') as f:
             lines = f.readlines()
-
-        # Ищем строки, где есть дизлайк (👎) и ID нашего вопроса
-        count = sum(
-            1 for line in lines if "👎" in line and f"'{question_id}'" in line)
-        return count
+        
+        for line in lines:
+            # Проверяем, относится ли строка к нашему вопросу
+            if f"'{question_id}'" in line or f'"{question_id}"' in line:
+                if "👎" in line:
+                    down += 1
+                elif "👍" in line:
+                    up += 1
     except FileNotFoundError:
-        return 0
+        pass
+    return up, down
