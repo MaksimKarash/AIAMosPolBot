@@ -12,7 +12,7 @@ client = AsyncOpenAI(
 async def ask_ai(question: str, system_prompt: str) -> str:
     try:
         response = await client.chat.completions.create(
-            model="deepseek/deepseek-r1:free", # Бесплатная модель
+            model="nvidia/nemotron-3-ultra-550b-a55b:free", # Бесплатная модель
             messages=[
                 {"role": "system", "content": system_prompt}, # Сюда придет промпт от Разработчика 2
                 {"role": "user", "content": question}
