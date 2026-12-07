@@ -1,13 +1,14 @@
 # keyboards.py
-from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-from questions import get_by_category
-
 from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton
-# (Убедись, что импорты вверху файла включают ReplyKeyboardMarkup и KeyboardButton)
+from questions import get_by_category
 
 def get_main_menu() -> ReplyKeyboardMarkup:
     """Главное меню (кнопки внизу экрана)"""
     keyboard = [
+        # ТВОИ КНОПКИ (Разработчик 1):
+        [KeyboardButton(text="📚 Учеба, расписание"), KeyboardButton(text="📝 Сессии и перевод")],
+        
+        # Кнопки других разработчиков:
         [KeyboardButton(text="📍 Навигация"), KeyboardButton(text="📚 Учёба")],
         [KeyboardButton(text="🏠 Общежитие"), KeyboardButton(text="💰 Стипендия")],
         [KeyboardButton(text="📋 Документы"), KeyboardButton(text="🆘 Помощь")]

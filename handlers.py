@@ -206,13 +206,17 @@ async def cmd_export(message: Message):
 
 
 # Обработка нажатий на нижние кнопки меню
+@router.message(F.text == "📚 Учеба, расписание")
+async def show_study(message: Message) -> None:
+    await message.answer("Вопросы по учебе и расписанию:", reply_markup=get_category_menu("Учеба, расписание"))
+
+@router.message(F.text == "📝 Сессии и перевод")
+async def show_sessions(message: Message) -> None:
+    await message.answer("Вопросы по сессиям и переводу:", reply_markup=get_category_menu("Сессии и перевод"))
+
 @router.message(F.text == "📍 Навигация")
 async def show_nav(message: Message) -> None:
     await message.answer("Вопросы по навигации:", reply_markup=get_category_menu("Навигация"))
-
-@router.message(F.text == "📚 Учёба")
-async def show_study(message: Message) -> None:
-    await message.answer("Вопросы по учёбе:", reply_markup=get_category_menu("Учёба"))
 
 @router.message(F.text == "🏠 Общежитие")
 async def show_dorm(message: Message) -> None:
@@ -250,7 +254,7 @@ async def show_answer(callback: CallbackQuery) -> None:
             f"<i>Источник: {q['source']}</i>"
         )
 
-                # ПРОВЕРЯЕМ СТАТИСТИКУ (Плюсы и Минусы)
+        # ПРОВЕРЯЕМ СТАТИСТИКУ (Плюсы и Минусы)
         up_count, down_count = get_ratings(q_id)
         total_votes = up_count + down_count
         
@@ -327,7 +331,7 @@ async def help_callback(callback: CallbackQuery) -> None:
 # Ловит весь текст, КРОМЕ команд (начинающихся с /)
 
 # Список текстов кнопок, которые ИИ должен игнорировать
-MENU_TEXTS = ["📍 Навигация", "📚 Учёба", "🏠 Общежитие", "💰 Стипендия", "📋 Документы", "🆘 Помощь"]
+MENU_TEXTS = ["📚 Учеба, расписание", "📝 Сессии и перевод", "📍 Навигация", "🏠 Общежитие", "💰 Стипендия", "📋 Документы", "🆘 Помощь"]
 
 @router.message(F.text & ~F.text.startswith('/') & ~F.text.in_(MENU_TEXTS))
 async def handle_free_text(message: Message):
