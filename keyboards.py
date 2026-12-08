@@ -7,6 +7,8 @@ def get_main_menu() -> ReplyKeyboardMarkup:
     keyboard = [
         # ТВОИ КНОПКИ (Разработчик 1):
         [KeyboardButton(text="📚 Учеба, расписание"), KeyboardButton(text="📝 Сессии и перевод")],
+        # ТВОИ КНОПКИ (Разработчик 2):
+        [KeyboardButton(text="💼 ПД и ДПО"), KeyboardButton(text="🗺 Корпуса и навигация")],
         
         # Кнопки других разработчиков:
         [KeyboardButton(text="📍 Навигация"), KeyboardButton(text="📚 Учёба")],

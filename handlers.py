@@ -214,6 +214,14 @@ async def show_study(message: Message) -> None:
 async def show_sessions(message: Message) -> None:
     await message.answer("Вопросы по сессиям и переводу:", reply_markup=get_category_menu("Сессии и перевод"))
 
+@router.message(F.text == "💼 ПД и ДПО")
+async def show_pd(message: Message) -> None:
+    await message.answer("Вопросы по проектной деятельности и ДПО:", reply_markup=get_category_menu("ПД и ДПО"))
+
+@router.message(F.text == "🗺 Корпуса и навигация")
+async def show_campus_nav(message: Message) -> None:
+    await message.answer("Вопросы по корпусам и навигации:", reply_markup=get_category_menu("Корпуса и навигация"))
+
 @router.message(F.text == "📍 Навигация")
 async def show_nav(message: Message) -> None:
     await message.answer("Вопросы по навигации:", reply_markup=get_category_menu("Навигация"))
@@ -331,7 +339,7 @@ async def help_callback(callback: CallbackQuery) -> None:
 # Ловит весь текст, КРОМЕ команд (начинающихся с /)
 
 # Список текстов кнопок, которые ИИ должен игнорировать
-MENU_TEXTS = ["📚 Учеба, расписание", "📝 Сессии и перевод", "📍 Навигация", "🏠 Общежитие", "💰 Стипендия", "📋 Документы", "🆘 Помощь"]
+MENU_TEXTS = ["📚 Учеба, расписание", "📝 Сессии и перевод", "💼 ПД и ДПО", "🗺 Корпуса и навигация", "📍 Навигация", "🏠 Общежитие", "💰 Стипендия", "📋 Документы", "🆘 Помощь"]
 
 @router.message(F.text & ~F.text.startswith('/') & ~F.text.in_(MENU_TEXTS))
 async def handle_free_text(message: Message):
