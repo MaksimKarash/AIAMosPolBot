@@ -5,6 +5,7 @@ from aiogram import Router, F
 from aiogram.filters import CommandStart, Command
 from aiogram.types import Message, CallbackQuery, InlineKeyboardMarkup
 from aiogram.enums import ChatAction
+from rag_indexer import search_context
 
 import csv
 from collections import defaultdict
@@ -233,7 +234,7 @@ async def show_sport(message: Message) -> None:
 @router.message(F.text == "🎉 Внеучебка")
 async def show_events(message: Message) -> None:
     await message.answer("Вопросы по внеучебной деятельности:", reply_markup=get_category_menu("Внеучебка"))
-    
+
 @router.message(F.text == "🆘 Помощь")
 async def show_help(message: Message) -> None:
     await message.answer(
@@ -341,49 +342,51 @@ MENU_TEXTS = ["📚 Учеба, расписание", "📝 Сессии и п�
 async def handle_free_text(message: Message):
     user_text = message.text.lower().strip()
     
-    # 1. ИЩЕМ ОТВЕТ В БАЗЕ (НЕЧЕТКИЙ ПОИСК)
-    # Собираем все вопросы из базы в нижнем регистре
+    # 1. Сначала ищем в вопросах-кнопках (Fuzzy search)
     all_questions_texts = [q["question"].lower() for q in QUESTIONS.values()]
-    
-    # Ищем наиболее похожий вопрос (cutoff=0.6 означает схожесть 60% и выше)
     matches = difflib.get_close_matches(user_text, all_questions_texts, n=1, cutoff=0.6)
 
     if matches:
-        # Если нашли совпадение, достаем ID вопроса
         matched_text = matches[0]
         q_id = next((k for k, v in QUESTIONS.items() if v["question"].lower() == matched_text), None)
-
         if q_id:
             q = QUESTIONS[q_id]
-            
-            # Формируем ответ, как если бы пользователь нажал на кнопку
             text = f"📖 <b>{q['question']}</b>\n\n{q['answer']}\n\n<i>Источник: {q['source']}</i>"
-            
-            # Добавляем рейтинг
-            up_count, down_count = get_ratings(q_id)
-            if (up_count + down_count) > 0:
-                text += f"\n\n📊 <i>Оценка пользователей: 👍 {up_count}  |  👎 {down_count}</i>"
-                if down_count >= 3 and down_count > up_count:
-                    text += f"\n⚠️ <i>Внимание: студенты часто отмечают этот ответ как неточный.</i>"
-            
-            # Отправляем ответ и меню с кнопками оценки
             await message.answer(text, reply_markup=get_answer_menu(q['category'], q_id))
-            return # ВАЖНО: Останавливаем функцию. ИИ не вызываем!
+            return
 
-    # 2. ЕСЛИ СОВПАДЕНИЙ НЕТ - ИДЕМ В ИИ
+    # 2. Если в кнопках нет — ищем в PDF документах (RAG)
     await message.bot.send_chat_action(chat_id=message.chat.id, action=ChatAction.TYPING)
-    thinking_msg = await message.answer("🤔 Думаю над твоим вопросом...")
+    thinking_msg = await message.answer("🔍 Ищу информацию в документах...")
+        # ... начало функции ...
 
     try:
-        # Пытаемся получить ответ
-        ai_response = await ask_ai(question=message.text, system_prompt=SYSTEM_PROMPT)
-        await thinking_msg.delete()
-        await message.answer(ai_response)
-    except Exception as e:
-        # Если что-то пошло не так (таймаут, ошибка сети), удаляем "Думаю..." и пишем ошибку
-        await thinking_msg.delete()
-        await message.answer("Извини, нейросеть перегружена. Попробуй спросить чуть позже.")
+        context = search_context(message.text)
+        if not context:
+            await thinking_msg.delete()
+            await message.answer("К сожалению, в официальных документах я не нашел ответа на этот вопрос.")
+            return
 
+         # Отправляем найденный контекст в нейросеть
+        ai_response = await ask_ai(
+            question=message.text, 
+            system_prompt=SYSTEM_PROMPT,
+            context=context
+        )
+            
+        await thinking_msg.delete()
+            
+        # Если нейросеть вернула None (ошибка) или пустоту, отправляем ОДИН текст
+        if not ai_response:
+            await message.answer("Извини, нейросеть перегружена. Попробуй спросить чуть позже.")
+        else:
+            await message.answer(ai_response)
+
+    except Exception as e:
+        print(f"Ошибка RAG: {e}")
+        await thinking_msg.delete()
+        # Если сломался поиск в базе, тоже отправляем ОДИН текст
+        await message.answer("Извини, при поиске информации произошла ошибка. Попробуй позже.")
 # ═══════════════════════════════════════════════════════════════
 # 4. FALLBACK (САМЫЙ ПОСЛЕДНИЙ ОБРАБОТЧИК В ФАЙЛЕ!)
 # ═══════════════════════════════════════════════════════════════

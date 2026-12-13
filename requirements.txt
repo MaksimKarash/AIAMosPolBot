@@ -3,3 +3,8 @@ python-dotenv==1.2.4
 aiohttp_socks==0.12.0
 openai
 openpyxl
+
+pdfplumber
+chromadb
+sentence-transformers
+langchain-text-splitters
