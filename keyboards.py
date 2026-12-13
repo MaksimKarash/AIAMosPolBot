@@ -3,21 +3,13 @@ from aiogram.types import ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMar
 from questions import get_by_category
 
 def get_main_menu() -> ReplyKeyboardMarkup:
-    """Главное меню (кнопки внизу экрана)"""
     keyboard = [
-        # ТВОИ КНОПКИ (Разработчик 1):
         [KeyboardButton(text="📚 Учеба, расписание"), KeyboardButton(text="📝 Сессии и перевод")],
-        # ТВОИ КНОПКИ (Разработчик 2):
         [KeyboardButton(text="💼 ПД и ДПО"), KeyboardButton(text="🗺 Корпуса и навигация")],
-        
-        # Кнопки других разработчиков:
-        [KeyboardButton(text="📍 Навигация"), KeyboardButton(text="📚 Учёба")],
-        [KeyboardButton(text="🏠 Общежитие"), KeyboardButton(text="💰 Стипендия")],
-        [KeyboardButton(text="📋 Документы"), KeyboardButton(text="🆘 Помощь")]
+        [KeyboardButton(text="💰 Стипендии и справки"), KeyboardButton(text="🏃 Физкультура и спорт")],
+        [KeyboardButton(text="🎉 Внеучебка"), KeyboardButton(text="🆘 Помощь")],
     ]
-    # resize_keyboard=True делает кнопки аккуратными, а не на пол-экрана
     return ReplyKeyboardMarkup(keyboard=keyboard, resize_keyboard=True)
-
 def get_category_menu(category: str) -> InlineKeyboardMarkup:
     category_questions = get_by_category(category)
     keyboard = []

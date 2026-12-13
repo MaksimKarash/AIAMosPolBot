@@ -219,25 +219,21 @@ async def show_pd(message: Message) -> None:
     await message.answer("Вопросы по проектной деятельности и ДПО:", reply_markup=get_category_menu("ПД и ДПО"))
 
 @router.message(F.text == "🗺 Корпуса и навигация")
-async def show_campus_nav(message: Message) -> None:
+async def show_nav(message: Message) -> None:
     await message.answer("Вопросы по корпусам и навигации:", reply_markup=get_category_menu("Корпуса и навигация"))
 
-@router.message(F.text == "📍 Навигация")
-async def show_nav(message: Message) -> None:
-    await message.answer("Вопросы по навигации:", reply_markup=get_category_menu("Навигация"))
-
-@router.message(F.text == "🏠 Общежитие")
-async def show_dorm(message: Message) -> None:
-    await message.answer("Вопросы по общежитию:", reply_markup=get_category_menu("Общежитие"))
-
-@router.message(F.text == "💰 Стипендия")
+@router.message(F.text == "💰 Стипендии и справки")
 async def show_scholarship(message: Message) -> None:
-    await message.answer("Вопросы по стипендии:", reply_markup=get_category_menu("Стипендия"))
+    await message.answer("Вопросы по стипендиям и справкам:", reply_markup=get_category_menu("Стипендии и справки"))
 
-@router.message(F.text == "📋 Документы")
-async def show_docs(message: Message) -> None:
-    await message.answer("Вопросы по документам:", reply_markup=get_category_menu("Административное"))
+@router.message(F.text == "🏃 Физкультура и спорт")
+async def show_sport(message: Message) -> None:
+    await message.answer("Вопросы по физкультуре и спорту:", reply_markup=get_category_menu("Физкультура и спорт"))
 
+@router.message(F.text == "🎉 Внеучебка")
+async def show_events(message: Message) -> None:
+    await message.answer("Вопросы по внеучебной деятельности:", reply_markup=get_category_menu("Внеучебка"))
+    
 @router.message(F.text == "🆘 Помощь")
 async def show_help(message: Message) -> None:
     await message.answer(
